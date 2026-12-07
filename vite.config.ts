@@ -5,6 +5,8 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const base = process.env.GITHUB_ACTIONS === 'true' ? '/Anatomy-coach/' : '/';
+
   return {
     plugins: [
       react(),
@@ -20,7 +22,7 @@ export default defineConfig(() => {
           'regio_onder_achter.png',
         ],
         manifest: {
-          id: '/Anatomy-coach/',
+          id: base,
           name: 'MSK coach',
           short_name: 'MSK coach',
           description: 'Dé tool voor fysiotherapie studenten om klinisch te redeneren en anatomie te masteren.',
@@ -28,8 +30,8 @@ export default defineConfig(() => {
           background_color: '#020617',
           display: 'standalone',
           orientation: 'portrait',
-          start_url: '/Anatomy-coach/',
-          scope: '/Anatomy-coach/',
+          start_url: base,
+          scope: base,
           icons: [
             {
               src: 'pwa-192x192.png',
@@ -53,6 +55,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -91,7 +94,7 @@ export default defineConfig(() => {
         },
       }),
     ],
-    base: '/Anatomy-coach/',
+    base,
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

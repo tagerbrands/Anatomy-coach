@@ -399,7 +399,14 @@ export default function App() {
   // Quiz State
   const [quizMuscle, setQuizMuscle] = useState<Muscle | null>(null);
   const [quizOptions, setQuizOptions] = useState<string[]>([]);
-  const [quizStreak, setQuizStreak] = useState(0);
+  const [quizStreak, setQuizStreak] = useState<number>(() => {
+    const saved = localStorage.getItem('msk_quiz_streak');
+    return saved ? parseInt(saved, 10) || 0 : 0;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('msk_quiz_streak', String(quizStreak));
+  }, [quizStreak]);
   const [quizAnswered, setQuizAnswered] = useState(false);
   const [quizSelectedOption, setQuizSelectedOption] = useState<string | null>(null);
   const [quizMistakeMade, setQuizMistakeMade] = useState(false);
@@ -421,7 +428,14 @@ export default function App() {
   // Oefenen State
   const [currentPracticeMuscle, setCurrentPracticeMuscle] = useState<Muscle | null>(null);
   const [practiceOptions, setPracticeOptions] = useState<string[]>([]);
-  const [streak, setStreak] = useState(0);
+  const [streak, setStreak] = useState<number>(() => {
+    const saved = localStorage.getItem('msk_streak');
+    return saved ? parseInt(saved, 10) || 0 : 0;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('msk_streak', String(streak));
+  }, [streak]);
   const [guessedMovements, setGuessedMovements] = useState<Record<string, 'correct' | 'incorrect'>>({});
   const [shakeMovement, setShakeMovement] = useState<string | null>(null);
   const [isSharing, setIsSharing] = useState(false);
@@ -881,7 +895,7 @@ const handleMovementClick = (movement: string) => {
   }, [isMuscleComplete]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-cyan-500/30 overflow-hidden relative flex flex-col">
+    <div className="min-h-[100dvh] pt-safe bg-slate-950 text-slate-200 font-sans selection:bg-cyan-500/30 overflow-hidden relative flex flex-col">
       {/* Background Orbs for Glassmorphism effect */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-cyan-600/20 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-fuchsia-600/20 rounded-full blur-[100px] pointer-events-none" />
@@ -948,6 +962,7 @@ const handleMovementClick = (movement: string) => {
                 <button 
                   onClick={() => {
                     setStreak(0);
+                    setQuizStreak(0);
                     setPinPointXp(0);
                     setGuessedMovements({});
                     setPinPointClick(null);
