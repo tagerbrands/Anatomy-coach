@@ -24,9 +24,12 @@ import {
   Crosshair,
   Trophy,
   RotateCcw,
-  BicepsFlexed
+  BicepsFlexed,
+  WifiOff
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { usePWAInstall } from './hooks/usePWAInstall';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const MOVEMENTS = [
   'Knieflexie', 'Knie-extensie', 'Anteflexie', 'Dorsoflexie', 'Abductie', 'Adductie',
@@ -82,8 +85,11 @@ export const t = {
     shareTextStreak: "Can you beat my streak of {streak} ({rank})? #MSKCOACH",
     correct: "Correct",
     installApp: "Installeer App",
-    iosInstallTitle: "Offline leren?",
-    iosInstallBody: "Tik op het Deel-icoon onderin je scherm en kies 'Zet op beginscherm'.",
+    iosInstallTitle: "Zet op Beginscherm",
+    iosInstallBody: "Tik op het Deel-icoon onderin Safari en kies 'Zet op beginscherm'.",
+    androidInstallTitle: "Installeer als App",
+    androidInstallBody: "Tik in je browsermenu (⋮) op 'App installeren' of 'Toevoegen aan startscherm' om MSK coach offline te gebruiken.",
+    offlineMode: "Offline modus — opgeslagen data actief",
     closeBtn: "Sluit",
     movements: {
       'Knieflexie': 'Knieflexie', 'Knie-extensie': 'Knie-extensie', 'Anteflexie': 'Anteflexie', 'Dorsoflexie': 'Dorsoflexie', 'Abductie': 'Abductie', 'Adductie': 'Adductie',
@@ -134,8 +140,11 @@ export const t = {
     correct: "Correct",
     nextQuestion: "Next Question",
     installApp: "Install App",
-    iosInstallTitle: "Learn offline?",
-    iosInstallBody: "Tap the Share icon below and choose 'Add to Home Screen'.",
+    iosInstallTitle: "Add to Home Screen",
+    iosInstallBody: "Tap the Share icon in Safari and choose 'Add to Home Screen'.",
+    androidInstallTitle: "Install as App",
+    androidInstallBody: "Open your browser menu (⋮) and tap 'Install app' or 'Add to Home screen' to use MSK coach offline.",
+    offlineMode: "Offline Mode — Cached data active",
     closeBtn: "Close",
     movements: {
       'Knieflexie': 'Knee Flexion', 'Knie-extensie': 'Knee Extension', 'Anteflexie': 'Anteflexion', 'Dorsoflexie': 'Dorsoflexion', 'Abductie': 'Abduction', 'Adductie': 'Adduction',
@@ -357,51 +366,21 @@ export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);      
 
 
-  // PWA Install State
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  // PWA Install & Offline State
+  const { isInstallable, isInstalled: isStandalone, isIOS, install: triggerPWAInstall } = usePWAInstall();
+  const isOnline = useOnlineStatus();
   const [showIOSModal, setShowIOSModal] = useState(false);
 
-  useEffect(() => {
-    const checkStandalone = () => {
-      const isStandAloneMatch = window.matchMedia('(display-mode: standalone)').matches;
-      const isIOSStandAlone = (window.navigator as any).standalone === true;
-      setIsStandalone(isStandAloneMatch || isIOSStandAlone);
-    };
-    checkStandalone();
-
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent) || (userAgent.includes("mac") && "ontouchend" in document);
-    setIsIOS(isIOSDevice);
-
-    const handleBeforeInstallPrompt = (e: any) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-  }, []);
-
   const handleInstallClick = async () => {
-    if (isIOS) {
-      setShowIOSModal(true);
-      setIsMenuOpen(false);
-    } else if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setDeferredPrompt(null);
-      }
-    } else {
-      if (/android/.test(window.navigator.userAgent.toLowerCase())) {
-        // do nothing
-      } else {
-        setShowIOSModal(true);
+    if (isInstallable) {
+      const accepted = await triggerPWAInstall();
+      if (accepted) {
         setIsMenuOpen(false);
       }
+      return;
     }
+    setShowIOSModal(true);
+    setIsMenuOpen(false);
   };
 
   // Pin-Point State
@@ -1030,10 +1009,19 @@ const handleMovementClick = (movement: string) => {
                   <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Spieren</span>
                 </div>
                 <div className="bg-slate-900/50 backdrop-blur-sm rounded-2xl p-3 border border-white/5 flex flex-col items-center justify-center">
-                  <span className="text-2xl font-bold text-fuchsia-400 mb-1">3</span>
+                  <span className="text-2xl font-bold text-fuchsia-400 mb-1">4</span>
                   <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Gamemodes</span>
                 </div>
               </div>
+              {!isStandalone && (
+                <button
+                  onClick={handleInstallClick}
+                  className="mt-4 w-full relative z-10 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 font-semibold text-sm border border-cyan-500/30 transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{t[language].installApp}</span>
+                </button>
+              )}
             </div>
 <div className="flex flex-col gap-3 sticky top-0 bg-slate-950/80 backdrop-blur-md p-2 -mx-2 z-20 rounded-xl">
               <div className="relative">
@@ -1783,11 +1771,13 @@ const handleMovementClick = (movement: string) => {
               
               <div className="flex flex-col items-center text-center mt-2">
                 <div className="w-16 h-16 bg-cyan-500/10 rounded-2xl flex items-center justify-center mb-4 border border-cyan-500/20">
-                  <Share className="w-8 h-8 text-cyan-400" />
+                  {isIOS ? <Share className="w-8 h-8 text-cyan-400" /> : <Download className="w-8 h-8 text-cyan-400" />}
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2">{t[language].iosInstallTitle}</h3>
+                <h3 className="text-xl font-bold text-white mb-2">
+                  {isIOS ? t[language].iosInstallTitle : t[language].androidInstallTitle}
+                </h3>
                 <p className="text-slate-300 text-sm leading-relaxed mb-6">
-                  {t[language].iosInstallBody}
+                  {isIOS ? t[language].iosInstallBody : t[language].androidInstallBody}
                 </p>
                 <button
                   onClick={() => setShowIOSModal(false)}
@@ -1800,6 +1790,14 @@ const handleMovementClick = (movement: string) => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Offline Status Indicator */}
+      {!isOnline && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-xl bg-amber-500/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-slate-950 shadow-lg border border-amber-300/40 whitespace-nowrap">
+          <WifiOff className="w-3.5 h-3.5 shrink-0" />
+          <span>{t[language].offlineMode}</span>
+        </div>
+      )}
     </div>
   );
 }
